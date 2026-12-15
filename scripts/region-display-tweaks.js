@@ -1,12 +1,12 @@
 const MODULE_ID = "region-display-tweaks";
 const KEY = "regionEdgeFill";
-const DEFAULTS = { enabled: false, hideFill: true, band: 15, alpha: 0.5 };   // 0.5 matches core's fill opacity
+const DEFAULTS = { enableEdge: false, hideFill: true, band: 15, alpha: 0.5 };   // 0.5 matches core's fill opacity
 
 /** Settings from flags; unsaved form values (live preview) take priority. */
 function getSettings(region) {
     const f = { ...(region.document.flags?.[MODULE_ID] ?? {}), ...(region._rdtOverride ?? {}) };
     return {
-        enabled: f.enabled ?? DEFAULTS.enabled,
+        enableEdge: f.enableEdge ?? DEFAULTS.enableEdge,
         hideFill: f.hideFill ?? DEFAULTS.hideFill,
         band: Number.isFinite(f.band) ? f.band : DEFAULTS.band,
         alpha: Number.isFinite(f.alpha) ? f.alpha : DEFAULTS.alpha
@@ -116,8 +116,8 @@ function updateRegionMesh(region, { rebuild = false } = {}) {
     if (!mesh?.parent) {
         return;
     }
-    const { enabled, hideFill, band, alpha } = getSettings(region);
-    const width = enabled ? band : 0;
+    const { enableEdge, hideFill, band, alpha } = getSettings(region);
+    const width = enableEdge ? band : 0;
     const color = region.document.color ?? 0xffffff;
 
     let gfx = region[KEY];
@@ -150,7 +150,7 @@ function updateRegionMesh(region, { rebuild = false } = {}) {
     mesh.alpha = alpha;
     gfx.alpha = alpha;
     // Core controls .visible; we only stop the fill drawing, and only while edge fill is enabled
-    mesh.renderable = !(enabled && hideFill);
+    mesh.renderable = !(enableEdge && hideFill);
     gfx.visible = mesh.visible;    // band follows core's visibility decision
 }
 
@@ -182,7 +182,7 @@ Hooks.on("renderRegionConfig", (app, element, context, options) => {
         return;
     }
 
-    const { enabled, hideFill, band, alpha } = getSettings(app.document.object ?? { document: app.document });
+    const { enableEdge, hideFill, band, alpha } = getSettings(app.document.object ?? { document: app.document });
     const fields = foundry.applications.fields;
     const prefix = `flags.${MODULE_ID}`;
     const localize = key => game.i18n.localize(`${MODULE_ID}.${key}`);
@@ -206,9 +206,9 @@ Hooks.on("renderRegionConfig", (app, element, context, options) => {
     fieldset.append(legend);
     fieldset.append(
         fields.createFormGroup({
-            label: localize("enabledLabel"),
-            hint: localize("enabledLabelHint"),
-            input: fields.createCheckboxInput({ name: `${prefix}.enabled`, value: enabled, disabled })
+            label: localize("enableEdgeLabel"),
+            hint: localize("enableEdgeLabelHint"),
+            input: fields.createCheckboxInput({ name: `${prefix}.enableEdge`, value: enableEdge, disabled })
         }),
         fields.createFormGroup({
             label: localize("hideFillLabel"),
@@ -231,7 +231,7 @@ Hooks.on("renderRegionConfig", (app, element, context, options) => {
 
     // The other edge fill settings can only be changed while edge fill is enabled
     const syncDisabled = () => {
-        const off = disabled || !fieldset.querySelector(`[name="${prefix}.enabled"]`).checked;
+        const off = disabled || !fieldset.querySelector(`[name="${prefix}.enableEdge"]`).checked;
         for (const n of ["hideFill", "band"]) {
             fieldset.querySelector(`[name="${prefix}.${n}"]`).disabled = off;
         }
@@ -243,7 +243,7 @@ Hooks.on("renderRegionConfig", (app, element, context, options) => {
         const q = n => root.querySelector(`[name="${prefix}.${n}"]`);
         const bandValue = q("band")?.value ?? band;
         return {
-            enabled: q("enabled")?.checked ?? enabled,
+            enableEdge: q("enableEdge")?.checked ?? enableEdge,
             hideFill: q("hideFill")?.checked ?? hideFill,
             band: bandValue === "" ? null : Number(bandValue),   // blank saves as null, meaning default
             alpha: Number(q("alpha")?.value ?? alpha)
