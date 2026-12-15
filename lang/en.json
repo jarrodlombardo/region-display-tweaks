@@ -1,0 +1,14 @@
+{
+    "region-display-tweaks": {
+        "alphaLabel": "Opacity",
+        "alphaLabelHint": "Opacity of the region fill and the edge band.",
+        "edgeFillLegend": "Edge Fill",
+        "enabledLabel": "Enable Edge Fill",
+        "enabledLabelHint": "Fill a band along the inside of the region's edge. The settings below only apply when this is enabled.",
+        "hideFillLabel": "Hide Region Fill",
+        "hideFillLabelHint": "Hide the normal full-area fill, leaving only the edge band.",
+        "bandLabel": "Band Width",
+        "bandLabelHint": "How far the fill extends inward from the region's edge. 0 disables it.",
+        "bandUnits": "px"
+    }
+}

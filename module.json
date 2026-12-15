@@ -1,0 +1,36 @@
+{
+  "id": "region-display-tweaks",
+  "title": "Region Display Tweaks",
+  "version": "AUTOMATIC",
+  "description": "<p>Add more options for how regions appear on canvas layers other than the Region layer.</p>",
+  "url": "https://github.com/jarrodlombardo/region-display-tweaks",
+  "compatibility": {
+    "minimum": "14.371",
+    "verified": "14.371"
+  },
+  "authors": [
+    {
+      "name": "Jarrod Lombardo",
+      "discord": "jaberwocky_",
+      "flags": {}
+    }
+  ],
+  "esmodules": [
+    "scripts/region-display-tweaks.js"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "flags": {
+    "hotReload": {
+      "extensions": ["json"],
+      "paths": ["lang/en.json"]
+    }
+  },
+  "manifest": "https://github.com/jarrodlombardo/region-display-tweaks/releases/latest/download/module.json",
+  "download": "AUTOMATIC"
+}
