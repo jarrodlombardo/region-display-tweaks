@@ -27,3 +27,14 @@ The **Edge Fill** section has these settings:
 The edge band follows the Region's *Highlight Mode*. With *True Shapes* it follows the outline of the Region's shapes, and with *Covered Grid Spaces* it follows the outline of the highlighted grid spaces.
 
 If you find a problem, please [open an issue](https://github.com/jarrodlombardo/region-display-tweaks/issues).
+
+## For Developers
+
+If your system, module, or macros work with regions, you can use these `RegionDocument` flags to use the features of this module:
+
+| Flag | Type | Bounds | Description |
+| ---- | ---- | ------ | ----------- |
+| `region-display-tweaks.alpha` | `Number` | [0,1] | Sets the alpha value for drawing the region fill. Default `0.5`. | 
+| `region-display-tweaks.enableEdge` | `Boolean` | | Enables Edge Fill drawing. Default `false`. |
+| `region-display-tweaks.hideFill` | `Boolean` | | Hides the regular region fill. This is ignored when `enableEdge` is `false`. Default `true`. |
+| `region-display-tweaks.band` | `Number` | [0,) | Number of pixels wide to draw the Edge Fill band. This is ignored when `enableEdge` is `false`. Default `15`. |
