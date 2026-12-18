@@ -1,15 +1,151 @@
 const MODULE_ID = "region-display-tweaks";
-const KEY = "regionEdgeFill";
-const DEFAULTS = { enableEdge: false, hideFill: true, band: 15, alpha: 0.5 };   // 0.5 matches core's fill opacity
+const REGION_EF_KEY = "regionEdgeFill";
+
+const localize = key => game.i18n.localize(`${MODULE_ID}.${key}`);
+
+const SETTING_PREFIX = Object.freeze({
+    NONATTACHED: {
+        key: 'nonattached',
+        legend: 'defaultsForNonattachedRegionsLegend'
+    },
+    ATTACHED: {
+        key: 'attached',
+        legend: 'defaultsForAttachedRegionsLegend'
+    }
+});
+const SETTING_KEY = Object.freeze({
+    ALPHA: 'alpha',
+    ENABLEEDGE: 'enableEdge',
+    HIDEFILL: 'hideFill',
+    BAND: 'band'
+});
+const gameSettingGet = function (prefixKey, settingKey) {
+    return game.settings.get(MODULE_ID, `default-${prefixKey}-${settingKey}`);
+}
+Hooks.once("setup", () => {
+    const SETTINGS = new Map();
+    for (const prefix of Object.values(SETTING_PREFIX)) {
+        SETTINGS.set(`default-${prefix.key}-${SETTING_KEY.ALPHA}`, {
+            key: `default-${prefix.key}-${SETTING_KEY.ALPHA}`,
+            name: localize(`${SETTING_KEY.ALPHA}Label`),
+            hint: localize(`${SETTING_KEY.ALPHA}LabelHint`),
+            scope: 'world',
+            config: true,
+            type: new foundry.data.fields.NumberField({ nullable: false, min: 0, max: 1, step: 0.05 }),
+            default: 0.5,
+            requiresReload: false
+        });
+        SETTINGS.set(`default-${prefix.key}-${SETTING_KEY.ENABLEEDGE}`, {
+            key: `default-${prefix.key}-${SETTING_KEY.ENABLEEDGE}`,
+            name: localize(`${SETTING_KEY.ENABLEEDGE}Label`),
+            hint: localize(`${SETTING_KEY.ENABLEEDGE}LabelHint`),
+            scope: 'world',
+            config: true,
+            type: Boolean,
+            default: false,
+            requiresReload: false
+        });
+        SETTINGS.set(`default-${prefix.key}-${SETTING_KEY.HIDEFILL}`, {
+            key: `default-${prefix.key}-${SETTING_KEY.HIDEFILL}`,
+            name: localize(`${SETTING_KEY.HIDEFILL}Label`),
+            hint: localize(`${SETTING_KEY.HIDEFILL}LabelHint`),
+            scope: 'world',
+            config: true,
+            type: Boolean,
+            default: true,
+            requiresReload: false
+        });
+        SETTINGS.set(`default-${prefix.key}-${SETTING_KEY.BAND}`, {
+            key: `default-${prefix.key}-${SETTING_KEY.BAND}`,
+            name: localize(`${SETTING_KEY.BAND}Label`) + ' (' + localize('bandUnits') + ')',
+            hint: localize(`${SETTING_KEY.BAND}LabelHint`),
+            scope: 'world',
+            config: true,
+            type: new foundry.data.fields.NumberField({ nullable: false, min: 0, step: 1 }),
+            default: 15,
+            requiresReload: false
+        });
+    }
+
+    for (const [key, setting] of SETTINGS) {
+        game.settings.register(MODULE_ID, key, setting);
+    }
+});
+
+Hooks.on('renderSettingsConfig', (app, html, options) => {
+    const moduleTab = html.querySelector(`.tab[data-tab=${MODULE_ID}]`);
+
+    function configureFieldset(legendString) {
+        const fieldset = document.createElement("fieldset");
+        fieldset.classList.add(MODULE_ID);
+        const legend = document.createElement("legend");
+        legend.textContent = legendString;
+        fieldset.append(legend);
+        const edgeFillFieldset = document.createElement("fieldset");
+        edgeFillFieldset.classList.add(MODULE_ID);
+        const edgeFillLegend = document.createElement("legend");
+        edgeFillLegend.textContent = localize("edgeFillLegend");
+        edgeFillFieldset.append(edgeFillLegend);
+        const enableEdgeInput = moduleTab.querySelector(`input[name*='${SETTING_KEY.ENABLEEDGE}']`);
+        for (const key of Object.values(SETTING_KEY)) {
+            const formDiv = moduleTab.querySelector(`div:has(label[for*='${key}'])`);
+            switch (key) {
+                case SETTING_KEY.ALPHA:
+                    fieldset.append(formDiv);
+                    break;
+                case SETTING_KEY.ENABLEEDGE:
+                    edgeFillFieldset.append(formDiv);
+                    break;
+                default:
+                    // Disable the secondary inputs based on the primary input
+                    const divInput = formDiv.querySelector('input');
+                    // initial state
+                    divInput.disabled = !enableEdgeInput.checked;
+                    formDiv.style.opacity = enableEdgeInput.checked ? 1 : 0.4;
+                    enableEdgeInput.addEventListener("change", () => {
+                        // update on 'change'
+                        divInput.disabled = !enableEdgeInput.checked;
+                        formDiv.style.opacity = enableEdgeInput.checked ? 1 : 0.4;
+                    });
+                    edgeFillFieldset.append(formDiv);
+            }
+        }
+        fieldset.append(edgeFillFieldset);
+        return fieldset;
+    }
+
+    // Extract the fields, adding them into fieldsets.
+    const fieldsets = new Map();
+    for (const prefix of Object.values(SETTING_PREFIX)) {
+        fieldsets.set(
+            prefix.key,
+            configureFieldset(localize(prefix.legend))
+        );
+    }
+
+    // create a colophon
+    const colophon = document.createElement("div");
+    colophon.innerHTML = `If you encounter any issues with this module, please <a href="https://github.com/jarrodlombardo/region-display-tweaks/issues">notify the developer here</a>.`;
+
+    // put everything back into the settings tab.
+    for (const prefix of Object.values(SETTING_PREFIX)) {
+        moduleTab.append(fieldsets.get(prefix.key));
+    }
+    moduleTab.append(colophon);
+
+});
 
 /** Settings from flags; unsaved form values (live preview) take priority. */
 function getSettings(region) {
     const f = { ...(region.document.flags?.[MODULE_ID] ?? {}), ...(region._rdtOverride ?? {}) };
+    const prefixKey = !!region.document?.attachment?.token ?
+        SETTING_PREFIX.ATTACHED.key :
+        SETTING_PREFIX.NONATTACHED.key;
     return {
-        enableEdge: f.enableEdge ?? DEFAULTS.enableEdge,
-        hideFill: f.hideFill ?? DEFAULTS.hideFill,
-        band: Number.isFinite(f.band) ? f.band : DEFAULTS.band,
-        alpha: Number.isFinite(f.alpha) ? f.alpha : DEFAULTS.alpha
+        enableEdge: f.enableEdge ?? gameSettingGet(prefixKey, SETTING_KEY.ENABLEEDGE),
+        hideFill: f.hideFill ?? gameSettingGet(prefixKey, SETTING_KEY.HIDEFILL),
+        band: Number.isFinite(f.band) ? f.band : gameSettingGet(prefixKey, SETTING_KEY.BAND),
+        alpha: Number.isFinite(f.alpha) ? f.alpha : gameSettingGet(prefixKey, SETTING_KEY.ALPHA)
     };
 }
 
@@ -120,9 +256,9 @@ function updateRegionMesh(region, { rebuild = false } = {}) {
     const width = enableEdge ? band : 0;
     const color = region.document.color ?? 0xffffff;
 
-    let gfx = region[KEY];
+    let gfx = region[REGION_EF_KEY];
     if (!gfx || gfx.destroyed) {
-        gfx = region[KEY] = new PIXI.Graphics();
+        gfx = region[REGION_EF_KEY] = new PIXI.Graphics();
         gfx.eventMode = "none";
         rebuild = true;
     }
@@ -158,7 +294,7 @@ Hooks.on("refreshRegion", (region, flags) => {
     updateRegionMesh(region, { rebuild: !!flags.refreshGeometry });
 });
 
-Hooks.on("destroyRegion", region => region[KEY]?.destroy());
+Hooks.on("destroyRegion", region => region[REGION_EF_KEY]?.destroy());
 
 Hooks.on("updateRegion", (doc, changes) => {
     if (!foundry.utils.hasProperty(changes, `flags.${MODULE_ID}`)) {
@@ -185,7 +321,6 @@ Hooks.on("renderRegionConfig", (app, element, context, options) => {
     const { enableEdge, hideFill, band, alpha } = getSettings(app.document.object ?? { document: app.document });
     const fields = foundry.applications.fields;
     const prefix = `flags.${MODULE_ID}`;
-    const localize = key => game.i18n.localize(`${MODULE_ID}.${key}`);
     const disabled = !app.isEditable;   // core disables its own fields before this hook runs
 
     // Opacity: with the core fields, just above "Hidden"

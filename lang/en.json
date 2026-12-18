@@ -9,6 +9,9 @@
         "hideFillLabelHint": "Hide the normal full-area fill, leaving only the edge band.",
         "bandLabel": "Band Width",
         "bandLabelHint": "How far the fill extends inward from the region's edge. 0 disables it.",
-        "bandUnits": "px"
+        "bandUnits": "px",
+        "defaultsForNonattachedRegionsLegend": "Default values for Non-Attached Regions",
+        "defaultsForAttachedRegionsLegend": "Default values for Attached Regions"
+        
     }
 }
